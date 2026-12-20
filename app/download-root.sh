@@ -10,35 +10,65 @@ rootfs_arch="${ROOTFS_ARCH:-aarch64}"
 output="$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/root.tar.gz"
 
 case "$ROOTFS_SHA256" in
-    *[!0-9a-fA-F]*) echo 'Invalid ROOTFS_SHA256' >&2; exit 1 ;;
+    *[!0-9a-fA-F]*)
+        echo "Invalid ROOTFS_SHA256" >&2
+        exit 1
+        ;;
 esac
-[ "${#ROOTFS_SHA256}" -eq 64 ] || { echo 'Invalid ROOTFS_SHA256 length' >&2; exit 1; }
 
-# Stage next to the destination so only a fully validated archive is atomically
-# installed. A failed fetch/check must not replace a previously good bundle.
+[ "${#ROOTFS_SHA256}" -eq 64 ] || {
+    echo "Invalid ROOTFS_SHA256 length" >&2
+    exit 1
+}
+
 mkdir -p "$(dirname "$output")"
-tmpdir="$(mktemp -d "$(dirname "$output")/.linuxkit-root.XXXXXX")"
+
+tmpdir="$(mktemp -d "$(dirname "$output")/.ubuntu-root.XXXXXX")"
+
 trap 'rm -rf "$tmpdir"' EXIT
 trap 'exit 1' INT TERM
-archive="$tmpdir/root.tar.gz"
-curl --fail --location --retry 2 "https://$ROOTFS_URL" --output "$archive"
+
+archive="$tmpdir/rootfs.tar.gz"
+
+echo "Downloading Ubuntu ARM64 rootfs..."
+
+curl --fail --location --retry 2 \
+    "https://$ROOTFS_URL" \
+    --output "$archive"
+
 if command -v sha256sum >/dev/null 2>&1; then
     actual="$(sha256sum "$archive" | cut -d ' ' -f 1)"
 else
     actual="$(shasum -a 256 "$archive" | cut -d ' ' -f 1)"
 fi
-expected="$(printf '%s' "$ROOTFS_SHA256" | tr 'A-F' 'a-f')"
-[ "$actual" = "$expected" ] || { echo 'Rootfs SHA-256 mismatch' >&2; exit 1; }
 
-tar -xzf "$archive" -C "$tmpdir" ./bin/busybox 2>/dev/null || tar -xzf "$archive" -C "$tmpdir" bin/busybox
-description="$(file "$tmpdir/bin/busybox")"
+expected="$(printf '%s' "$ROOTFS_SHA256" | tr 'A-F' 'a-f')"
+
+[ "$actual" = "$expected" ] || {
+    echo "Ubuntu rootfs SHA-256 mismatch" >&2
+    exit 1
+}
+
+echo "Extracting Ubuntu bash for architecture validation..."
+
+tar -xzf "$archive" -C "$tmpdir" ./bin/bash 2>/dev/null ||
+tar -xzf "$archive" -C "$tmpdir" bin/bash
+
+description="$(file "$tmpdir/bin/bash")"
+
+echo "$description"
 
 case "$rootfs_arch:$description" in
     aarch64:*"ARM aarch64"*) ;;
     arm64:*"ARM aarch64"*) ;;
     *)
-        echo "Refusing to package non-$rootfs_arch rootfs: $description" >&2
+        echo "Invalid Ubuntu ARM64 rootfs: $description" >&2
         exit 1
         ;;
 esac
+
+echo "Ubuntu ARM64 rootfs verified."
+
 mv -f "$archive" "$output"
+
+echo "Ubuntu rootfs packaged successfully."
