@@ -48,7 +48,8 @@ expected="$(printf '%s' "$ROOTFS_SHA256" | tr 'A-F' 'a-f')"
     echo "Ubuntu rootfs SHA-256 mismatch" >&2
     exit 1
 }
-
+echo "Downloaded archive SHA256: $actual"
+echo "Expected SHA256: $ROOTFS_SHA256"
 echo "Extracting Ubuntu bash for architecture validation..."
 
 tar -xzf "$archive" -C "$tmpdir" ./bin/bash 2>/dev/null ||
