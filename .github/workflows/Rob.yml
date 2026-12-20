@@ -17,9 +17,7 @@ jobs:
           submodules: recursive
 
       - name: Install dependencies
-        run: 
-        brew install meson ninja
-        
+        run: brew install meson ninja
 
       - name: Build IPA
         run: |
