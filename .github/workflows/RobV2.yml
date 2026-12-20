@@ -1,0 +1,57 @@
+
+name: Build MyUbuntu IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          brew install meson ninja pkg-config
+
+      - name: List Xcode schemes
+        run: |
+          xcodebuild -list -project iSH.xcodeproj
+
+      - name: Build iOS app
+        run: |
+          xcodebuild \
+            -project iSH.xcodeproj \
+            -scheme iSH-ARM64 \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/DerivedData/Build/Products/Release-iphoneos \
+            -maxdepth 1 -name "*.app" -type d | head -n 1)
+
+          if [ -z "$APP" ]; then
+            echo "App not found!"
+            exit 1
+          fi
+
+          mkdir -p ipa/Payload
+          cp -R "$APP" ipa/Payload/MyUbuntu.app
+
+          cd ipa
+          zip -r ../MyUbuntu.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyUbuntu-IPA
+          path: MyUbuntu.ipa
