@@ -287,12 +287,10 @@
                 event.preventDefault();
         }, {capture: true});
         terminalElement.addEventListener('touchend', (event) => {
-            if (term.hasSelection())
-                term.clearSelection();
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            native.focus();
-        }, {capture: true});
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    native.focus();
+}, {capture: true});
         terminalElement.addEventListener('mousedown', (event) => {
             event.preventDefault();
             if (!term.hasSelection())
