@@ -35,8 +35,25 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            build
+                  - name: Verify bundled Linux rootfs
+        run: |
+          APP=$(find build/DerivedData/Build/Products/Release-iphoneos \
+            -maxdepth 1 -name "*.app" -type d | head -n 1)
 
+          echo "Checking: $APP/root.tar.gz"
+
+          ls -lh "$APP/root.tar.gz"
+
+          echo "Checking Ubuntu/Alpine files..."
+
+          tar -tzf "$APP/root.tar.gz" | grep -E \
+            '(^|/)(etc/os-release|etc/alpine-release|usr/bin/dpkg)$' || true
+
+          echo "Ubuntu os-release:"
+          tar -xOzf "$APP/root.tar.gz" ./etc/os-release || true
+
+          echo "Alpine release:"
+          tar -xOzf "$APP/root.tar.gz" ./etc/alpine-release || true  
       - name: Package IPA
         run: |
           APP=$(find build/DerivedData/Build/Products/Release-iphoneos \
