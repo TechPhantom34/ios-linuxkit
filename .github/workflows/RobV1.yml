@@ -17,17 +17,13 @@ jobs:
         with:
           submodules: recursive
 
-      
       - name: Install dependencies
         run: |
           brew install meson ninja pkg-config
 
-      - name: List Xcode schemes
-        run: |
-          xcodebuild -list -project iSH.xcodeproj
-
       - name: Build iOS app
         run: |
+          set -o pipefail
           xcodebuild \
             -project iSH.xcodeproj \
             -scheme iSH-ARM64 \
@@ -35,17 +31,17 @@ jobs:
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-                  - name: Verify bundled Linux rootfs
+            build 2>&1 | tee build.log
+
+      - name: Verify bundled Linux rootfs
         run: |
           APP=$(find build/DerivedData/Build/Products/Release-iphoneos \
             -maxdepth 1 -name "*.app" -type d | head -n 1)
 
-          echo "Checking: $APP/root.tar.gz"
-
+          echo "Checking rootfs:"
           ls -lh "$APP/root.tar.gz"
 
-          echo "Checking Ubuntu/Alpine files..."
-
+          echo "Rootfs files:"
           tar -tzf "$APP/root.tar.gz" | grep -E \
             '(^|/)(etc/os-release|etc/alpine-release|usr/bin/dpkg)$' || true
 
@@ -53,16 +49,14 @@ jobs:
           tar -xOzf "$APP/root.tar.gz" ./etc/os-release || true
 
           echo "Alpine release:"
-          tar -xOzf "$APP/root.tar.gz" ./etc/alpine-release || true  
+          tar -xOzf "$APP/root.tar.gz" ./etc/alpine-release || true
+
       - name: Package IPA
         run: |
           APP=$(find build/DerivedData/Build/Products/Release-iphoneos \
             -maxdepth 1 -name "*.app" -type d | head -n 1)
 
-          if [ -z "$APP" ]; then
-            echo "App not found!"
-            exit 1
-          fi
+          test -n "$APP"
 
           mkdir -p ipa/Payload
           cp -R "$APP" ipa/Payload/MyUbuntu.app
@@ -75,3 +69,10 @@ jobs:
         with:
           name: MyUbuntu-IPA
           path: MyUbuntu.ipa
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyUbuntu-Build-Log
+          path: build.log
