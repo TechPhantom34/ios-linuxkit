@@ -57,10 +57,19 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
 
+    
     if (@available(iOS 15.0, *)) {
-        self.bottomConstraint.active = NO;
-        [self.termView.bottomAnchor constraintEqualToAnchor:self.view.keyboardLayoutGuide.topAnchor].active = YES;
-    }
+    self.bottomConstraint.active = NO;
+
+    self.view.keyboardLayoutGuide.followsUndockedKeyboard = NO;
+
+    NSLayoutConstraint *keyboardConstraint =
+        [self.termView.bottomAnchor
+            constraintEqualToAnchor:self.view.keyboardLayoutGuide.topAnchor];
+
+    keyboardConstraint.priority = UILayoutPriorityRequired;
+    keyboardConstraint.active = YES;
+}
 
 #if !ISH_LINUX
     int bootError = [AppDelegate bootError];
