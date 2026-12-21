@@ -50,12 +50,15 @@ expected="$(printf '%s' "$ROOTFS_SHA256" | tr 'A-F' 'a-f')"
 }
 echo "Downloaded archive SHA256: $actual"
 echo "Expected SHA256: $ROOTFS_SHA256"
-echo "Extracting Ubuntu bash for architecture validation..."
 
-tar -xzf "$archive" -C "$tmpdir" ./bin/bash 2>/dev/null ||
-tar -xzf "$archive" -C "$tmpdir" bin/bash
+echo "Extracting Ubuntu dpkg for architecture validation..."
 
-description="$(file "$tmpdir/bin/bash")"
+tar -xzf "$archive" -C "$tmpdir" ./usr/bin/dpkg 2>/dev/null ||
+tar -xzf "$archive" -C "$tmpdir" usr/bin/dpkg
+
+description="$(file "$tmpdir/usr/bin/dpkg")"
+
+echo "Detected architecture: $description"
 
 echo "$description"
 
